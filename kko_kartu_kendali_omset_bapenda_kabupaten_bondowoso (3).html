@@ -1,0 +1,2562 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#042f2e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KKO BAPENDA" />
+  <title>KKO - Kartu Kendali Omset | BAPENDA Kabupaten Bondowoso</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+              950: '#042f2e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Gaya cetak agar rapi saat dijadikan PDF / kertas kerja resmi */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+
+    /* Scrollbar rapi untuk tabel di layar kecil */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast / Pesan Notifikasi Non-Blocking (Pengganti alert) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none no-print"></div>
+
+  <!-- Header Instansi Pemerintah -->
+  <header class="bg-brand-950 text-white border-b border-brand-800 sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Ikon Perisai / Lambang Daerah -->
+        <div class="w-10 h-10 rounded-xl bg-brand-800 border border-brand-600 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-6 h-6 text-teal-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-brand-800 text-teal-200 border border-brand-700">
+              BAPENDA Kab. Bondowoso
+            </span>
+            <span id="networkStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-900/90 text-emerald-300 border border-emerald-700">
+              ● Online
+            </span>
+            <button
+              id="btnInstallPwa"
+              type="button"
+              onclick="triggerPwaInstall()"
+              class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-xs transition cursor-pointer flex items-center gap-1"
+            >
+              <span>📲</span>
+              <span>Install Aplikasi</span>
+            </button>
+          </div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white mt-0.5">
+            KKO — Kartu Kendali Omset
+          </h1>
+        </div>
+      </div>
+
+      <!-- Tombol Navigasi Mode Kerja Utama (Ramah HP & Desktop) -->
+      <nav aria-label="Mode Kerja Petugas" class="grid grid-cols-4 sm:flex bg-brand-900/90 p-1 rounded-xl border border-brand-800 gap-1">
+        <button
+          id="tabBtn-field"
+          type="button"
+          onclick="switchMode('field')"
+          class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-teal-500 text-slate-950 shadow-xs cursor-pointer"
+        >
+          <span>⚡</span>
+          <span>Lapangan</span>
+        </button>
+        <button
+          id="tabBtn-office"
+          type="button"
+          onclick="switchMode('office')"
+          class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:bg-brand-800/70 transition-all flex items-center justify-center gap-1.5 cursor-pointer relative"
+        >
+          <span>📋</span>
+          <span>Lanjutan</span>
+          <span id="badgeIncomplete" class="hidden ml-0.5 px-1.5 py-0.2 text-[10px] font-extrabold bg-amber-400 text-slate-950 rounded-full">0</span>
+        </button>
+        <button
+          id="tabBtn-wp"
+          type="button"
+          onclick="switchMode('wp')"
+          class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:bg-brand-800/70 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>🏢</span>
+          <span>Master WP</span>
+        </button>
+        <button
+          id="tabBtn-recap"
+          type="button"
+          onclick="switchMode('recap')"
+          class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:bg-brand-800/70 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>📊</span>
+          <span>Rekap</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Ringkasan Cepat (KPI Bar) -->
+  <section class="bg-white border-b border-slate-200 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Catatan KKO</p>
+        <div class="flex items-baseline justify-between mt-1">
+          <span id="kpiTotalEntries" class="text-xl font-extrabold text-slate-900 tabular-nums">0</span>
+          <span id="kpiIncompleteText" class="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">0 perlu dilengkapi</span>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Akumulasi Omset Tercatat</p>
+        <p id="kpiTotalOmset" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1 tabular-nums truncate">Rp 0</p>
+      </div>
+
+      <div class="p-3 rounded-xl bg-brand-50/70 border border-brand-200/80">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-brand-800">Potensi Pajak Terhitung</p>
+        <p id="kpiTotalPajak" class="text-lg sm:text-xl font-extrabold text-brand-900 mt-1 tabular-nums truncate">Rp 0</p>
+      </div>
+
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Potensi Kurang Bayar</p>
+        <p id="kpiTotalSelisih" class="text-lg sm:text-xl font-extrabold text-rose-700 mt-1 tabular-nums truncate">Rp 0</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+
+    <!-- =====================================================================
+         MODE 1: CATATAN CEPAT LAPANGAN (MOBILE-FIRST, RINGKAS, CEPAT)
+    ====================================================================== -->
+    <section id="view-field" class="space-y-5">
+      <!-- Banner Panduan Ringkas -->
+      <div class="bg-gradient-to-r from-brand-900 to-brand-800 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-white/15 text-teal-200 px-2.5 py-0.5 rounded-full mb-1">
+            Mode Lapangan Cepat (HP)
+          </span>
+          <h2 class="text-base sm:text-lg font-bold">Catat Omset Hasil Uji Petik / Pemeriksaan Singkat</h2>
+          <p class="text-xs sm:text-sm text-teal-100 mt-0.5">
+            Cukup pilih Wajib Pajak, masukkan omset, dan simpan. Detail BAP atau bukti lainnya bisa dilengkapi nanti di kantor.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="switchMode('wp')"
+          class="shrink-0 bg-white text-brand-900 hover:bg-teal-50 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer text-center"
+        >
+          + Tambah WP Baru
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Form Cepat Lapangan (7 Kolom) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
+          <form id="quickFieldForm" onsubmit="handleQuickSubmit(event)" class="space-y-4">
+            <!-- Pencarian / Pilih Wajib Pajak -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="quickWpSearch" class="text-sm font-bold text-slate-800">
+                  1. Cari Wajib Pajak (Nama Usaha / NPWPD)
+                </label>
+                <span id="quickSelectedBadge" class="hidden text-xs font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md border border-brand-200">
+                  Terpilih
+                </span>
+              </div>
+
+              <div class="relative">
+                <input
+                  id="quickWpSearch"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="Ketik nama restoran, hotel, kafe, atau NPWPD..."
+                  oninput="filterQuickWpList(this.value)"
+                  onfocus="filterQuickWpList(this.value)"
+                  class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
+                />
+                <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
+              </div>
+
+              <!-- Daftar Pilihan Cepat WP -->
+              <div id="quickWpDropdown" class="mt-2 max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 bg-slate-50/60"></div>
+
+              <!-- Info Kartu WP Terpilih -->
+              <div id="quickWpSummaryCard" class="hidden mt-2.5 p-3 rounded-xl bg-brand-50/70 border border-brand-200 flex items-center justify-between gap-2">
+                <div>
+                  <p id="quickWpTitle" class="text-sm font-extrabold text-brand-950">-</p>
+                  <p id="quickWpMeta" class="text-xs text-brand-800 mt-0.5">-</p>
+                </div>
+                <button
+                  type="button"
+                  onclick="clearQuickWpSelection()"
+                  class="text-xs font-bold text-slate-600 hover:text-rose-600 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 cursor-pointer"
+                >
+                  Ganti
+                </button>
+              </div>
+            </div>
+
+            <!-- Baris Tanggal & Metode -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="quickDate" class="block text-sm font-bold text-slate-800 mb-1.5">
+                  2. Tanggal Kunjungan
+                </label>
+                <input
+                  id="quickDate"
+                  type="date"
+                  required
+                  class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-600"
+                />
+              </div>
+
+              <div>
+                <label class="block text-sm font-bold text-slate-800 mb-1.5">
+                  3. Metode Pencatatan
+                </label>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" onclick="setQuickMethod('Uji Petik')" data-method="Uji Petik" class="quick-method-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-brand-700 bg-brand-800 text-white cursor-pointer">
+                    Uji Petik
+                  </button>
+                  <button type="button" onclick="setQuickMethod('Nota/Bon')" data-method="Nota/Bon" class="quick-method-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    Nota/Bon
+                  </button>
+                  <button type="button" onclick="setQuickMethod('Wawancara')" data-method="Wawancara" class="quick-method-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    Wawancara
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Input Omset Tercatat (Rp) + Kalkulator Tingkat Hunian / Resto -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                <label for="quickOmsetInput" class="text-sm font-bold text-slate-800">
+                  4. Omset Tercatat (Rp)
+                </label>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onclick="openOccupancyCalcModal('quick')"
+                    class="text-xs font-extrabold text-brand-800 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-2.5 py-1 rounded-lg transition cursor-pointer flex items-center gap-1"
+                  >
+                    <span>🧮</span>
+                    <span>Hitung Kamar / Resto</span>
+                  </button>
+                  <span id="quickTaxPreview" class="text-xs font-extrabold text-brand-800 bg-brand-50 px-2.5 py-0.5 rounded-md border border-brand-200">
+                    Estimasi Pajak: Rp 0
+                  </span>
+                </div>
+              </div>
+              <div class="relative">
+                <span class="absolute left-4 top-3.5 text-base font-extrabold text-slate-500">Rp</span>
+                <input
+                  id="quickOmsetInput"
+                  type="text"
+                  inputmode="numeric"
+                  required
+                  placeholder="0"
+                  oninput="formatCurrencyField(this); updateQuickTaxPreview();"
+                  class="w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-slate-300 text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
+                />
+              </div>
+
+              <!-- Tombol Tambah Cepat Nominal (Memudahkan ketik 1 tangan di HP) -->
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" onclick="addQuickNominal(100000)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">+100 rb</button>
+                <button type="button" onclick="addQuickNominal(500000)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">+500 rb</button>
+                <button type="button" onclick="addQuickNominal(1000000)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">+1 Jt</button>
+                <button type="button" onclick="addQuickNominal(5000000)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">+5 Jt</button>
+                <button type="button" onclick="clearQuickNominal()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer ml-auto">Reset Rp</button>
+              </div>
+            </div>
+
+            <!-- Status Pembayaran Cepat -->
+            <div>
+              <label class="block text-sm font-bold text-slate-800 mb-1.5">
+                5. Status Pembayaran / Pelaporan
+              </label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setQuickStatus('Lunas')" data-status="Lunas" class="quick-status-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-emerald-600 bg-emerald-600 text-white cursor-pointer">
+                  ✓ Lunas
+                </button>
+                <button type="button" onclick="setQuickStatus('Kurang Bayar')" data-status="Kurang Bayar" class="quick-status-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                  ⚠ Kurang Bayar
+                </button>
+                <button type="button" onclick="setQuickStatus('Belum Lapor')" data-status="Belum Lapor" class="quick-status-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                  ⏳ Belum Lapor
+                </button>
+              </div>
+            </div>
+
+            <!-- Geotagging GPS & Foto Bukti Lapangan -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                  <span>📍</span>
+                  <span>6. Lokasi GPS &amp; Foto Bukti Lapangan</span>
+                </span>
+                <span id="quickGpsBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-200 text-slate-600">
+                  Belum ditandai
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <!-- Tombol Ambil Koordinat GPS -->
+                <button
+                  type="button"
+                  id="btnQuickGps"
+                  onclick="captureQuickGps()"
+                  class="py-2.5 px-3 rounded-xl border border-brand-300 bg-white hover:bg-brand-50 text-brand-900 font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+                >
+                  <span>🛰️</span>
+                  <span id="btnQuickGpsText">Tag Lokasi GPS Sekarang</span>
+                </button>
+
+                <!-- Tombol Jepret / Unggah Foto Bukti -->
+                <label class="py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer">
+                  <span>📷</span>
+                  <span>Jepret / Pilih Foto Bukti</span>
+                  <input
+                    id="quickPhotoInput"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onchange="handlePhotoUpload(event, 'quick')"
+                    class="hidden"
+                  />
+                </label>
+              </div>
+
+              <!-- Info Koordinat Terkunci -->
+              <div id="quickGpsInfoBox" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
+                <div class="truncate">
+                  <span class="font-extrabold">Koordinat:</span>
+                  <span id="quickGpsCoordsText" class="font-mono">-</span>
+                </div>
+                <a id="quickGpsMapLink" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 font-bold underline text-emerald-800 hover:text-emerald-950">
+                  Buka Peta ↗
+                </a>
+              </div>
+
+              <!-- Pratinjau Foto Bukti dengan Watermark -->
+              <div id="quickPhotoPreviewBox" class="hidden relative rounded-xl overflow-hidden border border-slate-300 bg-slate-900">
+                <img id="quickPhotoPreviewImg" src="" alt="Bukti Foto Lapangan" class="w-full max-h-48 object-cover" />
+                <button
+                  type="button"
+                  onclick="clearQuickPhoto()"
+                  class="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer"
+                >
+                  ✕ Hapus Foto
+                </button>
+              </div>
+            </div>
+
+            <!-- Tombol Simpan Utama -->
+            <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="submit"
+                class="flex-1 py-3.5 px-5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-sm sm:text-base shadow-sm transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span>💾</span>
+                <span>Simpan Cepat &amp; Tandai "Perlu Dilengkapi"</span>
+              </button>
+              <button
+                type="button"
+                onclick="handleQuickSubmit(event, false)"
+                class="py-3.5 px-4 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 font-bold text-xs sm:text-sm transition cursor-pointer"
+              >
+                Simpan Final
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Daftar Catatan Hari Ini di Lapangan (5 Kolom) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Catatan Lapangan Terbaru</h3>
+              <p class="text-xs text-slate-500">Klik "Lengkapi" untuk mengisi detail BAP saat di kantor</p>
+            </div>
+            <button type="button" onclick="switchMode('office')" class="text-xs font-bold text-brand-700 hover:underline cursor-pointer">
+              Lihat Semua →
+            </button>
+          </div>
+
+          <div id="fieldRecentList" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODE 2: PENGISIAN LANJUTAN / KANTOR (DETAIL BAP, SELISIH, EKSPOR)
+    ====================================================================== -->
+    <section id="view-office" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-md border border-brand-200">
+              Mode Kantor / Pemeriksaan Lengkap
+            </span>
+            <h2 class="text-lg font-extrabold text-slate-900 mt-1">
+              Lengkapi Detail Kartu Kendali Omset (KKO)
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500">
+              Pilih catatan lapangan yang belum lengkap di bawah, atau isi formulir KKO secara menyeluruh.
+            </p>
+          </div>
+          <button
+            type="button"
+            onclick="resetOfficeForm()"
+            class="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+          >
+            + Buat Entri Baru
+          </button>
+        </div>
+
+        <form id="officeDetailForm" onsubmit="handleOfficeSubmit(event)" class="mt-5 space-y-5">
+          <input type="hidden" id="officeEditId" value="" />
+
+          <!-- Identitas WP & Masa Pajak -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="sm:col-span-2">
+              <label for="officeWpSelect" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Wajib Pajak (Terdaftar di Master WP)
+              </label>
+              <select
+                id="officeWpSelect"
+                required
+                onchange="onOfficeWpChange()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-brand-600"
+              ></select>
+            </div>
+
+            <div>
+              <label for="officeMasaPajak" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Masa Pajak (Bulan / Tahun)
+              </label>
+              <input
+                id="officeMasaPajak"
+                type="month"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-600"
+              />
+            </div>
+
+            <div>
+              <label for="officeTanggal" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Tanggal Pemeriksaan / KKO
+              </label>
+              <input
+                id="officeTanggal"
+                type="date"
+                required
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-600"
+              />
+            </div>
+          </div>
+
+          <!-- Perhitungan Omset, Tarif Pajak, dan Perbandingan SPTPD -->
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+              Rincian Perhitungan Omset &amp; Ketetapan Pajak Daerah
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-1 mb-1.5">
+                  <label for="officeOmset" class="block text-xs font-bold text-slate-700">
+                    Omset Hasil Pemeriksaan (Rp)
+                  </label>
+                  <button
+                    type="button"
+                    onclick="openOccupancyCalcModal('office')"
+                    class="text-[11px] font-extrabold text-brand-800 hover:underline cursor-pointer"
+                  >
+                    🧮 Rincian Hunian
+                  </button>
+                </div>
+                <input
+                  id="officeOmset"
+                  type="text"
+                  inputmode="numeric"
+                  required
+                  placeholder="0"
+                  oninput="formatCurrencyField(this); recalculateOfficeTax();"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold text-slate-900 tabular-nums bg-white"
+                />
+              </div>
+
+              <div>
+                <label for="officeTarif" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Tarif Pajak (%)
+                </label>
+                <input
+                  id="officeTarif"
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="100"
+                  value="10"
+                  required
+                  oninput="recalculateOfficeTax()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 tabular-nums bg-white"
+                />
+              </div>
+
+              <div>
+                <label for="officePajakTerutang" class="block text-xs font-bold text-brand-800 mb-1.5">
+                  Pajak Terutang (Otomatis)
+                </label>
+                <input
+                  id="officePajakTerutang"
+                  type="text"
+                  readonly
+                  value="Rp 0"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-brand-200 bg-brand-50 text-sm font-extrabold text-brand-900 tabular-nums"
+                />
+              </div>
+
+              <div>
+                <label for="officeSudahSetor" class="block text-xs font-bold text-slate-700 mb-1.5">
+                  Pajak Sudah Disetor / SPTPD (Rp)
+                </label>
+                <input
+                  id="officeSudahSetor"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="0"
+                  oninput="formatCurrencyField(this); recalculateOfficeTax();"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 tabular-nums bg-white"
+                />
+              </div>
+            </div>
+
+            <!-- Baris Selisih Kurang Bayar -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-slate-200">
+              <span class="text-xs font-semibold text-slate-600">
+                Selisih Kurang Bayar (Pajak Terutang − Sudah Disetor):
+              </span>
+              <span id="officeSelisihBadge" class="text-sm font-extrabold text-rose-700 bg-rose-50 px-3 py-1 rounded-lg border border-rose-200 tabular-nums self-start sm:self-auto">
+                Rp 0
+              </span>
+            </div>
+          </div>
+
+          <!-- Nomor BAP, Metode, Status, Petugas -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label for="officeNomorBap" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Nomor BAP / Surat Tugas
+              </label>
+              <input
+                id="officeNomorBap"
+                type="text"
+                placeholder="Contoh: 973/042/430.10.3/2026"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-600"
+              />
+            </div>
+
+            <div>
+              <label for="officeMetode" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Metode Pengawasan
+              </label>
+              <select
+                id="officeMetode"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white"
+              >
+                <option value="Uji Petik">Uji Petik Harian</option>
+                <option value="Nota/Bon">Pemeriksaan Nota / Bon</option>
+                <option value="Wawancara">Wawancara &amp; Observasi</option>
+                <option value="Tapping Box">Data Tapping Box / POS</option>
+                <option value="Pembukuan">Pemeriksaan Pembukuan</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="officeStatus" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Status Tindak Lanjut
+              </label>
+              <select
+                id="officeStatus"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white"
+              >
+                <option value="Lunas">Lunas / Sesuai</option>
+                <option value="Kurang Bayar">Kurang Bayar (Terbit SKPDKB)</option>
+                <option value="Belum Lapor">Belum Lapor SPTPD</option>
+                <option value="Teguran">Surat Teguran / Himbauan</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="officePetugas" class="block text-xs font-bold text-slate-700 mb-1.5">
+                Nama Petugas Pemeriksa
+              </label>
+              <input
+                id="officePetugas"
+                type="text"
+                placeholder="Nama & NIP / Tim Pemeriksa"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium"
+              />
+            </div>
+          </div>
+
+          <!-- Geotagging GPS & Bukti Foto Dokumentasi Lapangan -->
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                  D. Bukti Geotagging GPS &amp; Foto Dokumentasi Lapangan
+                </h3>
+                <p class="text-xs text-slate-500">
+                  Koordinat lokasi objek pajak dan lampiran foto struk/lokasi dengan watermark BAPENDA Bondowoso.
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onclick="captureOfficeGps()"
+                  class="px-3 py-2 rounded-xl border border-brand-300 bg-white hover:bg-brand-50 text-brand-900 text-xs font-bold cursor-pointer"
+                >
+                  🛰️ Ambil GPS Sekarang
+                </button>
+                <label class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer">
+                  📷 Unggah / Ganti Foto
+                  <input
+                    id="officePhotoInput"
+                    type="file"
+                    accept="image/*"
+                    onchange="handlePhotoUpload(event, 'office')"
+                    class="hidden"
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+              <div>
+                <label for="officeGpsCoords" class="block text-xs font-bold text-slate-700 mb-1">
+                  Titik Koordinat Lokasi (Latitude, Longitude)
+                </label>
+                <div class="flex gap-2">
+                  <input
+                    id="officeGpsCoords"
+                    type="text"
+                    placeholder="-7.913450, 113.821450"
+                    oninput="updateOfficeMapLink()"
+                    class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono bg-white"
+                  />
+                  <a
+                    id="officeGpsMapLink"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hidden shrink-0 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold items-center"
+                  >
+                    Peta ↗
+                  </a>
+                </div>
+              </div>
+
+              <div id="officePhotoPreviewBox" class="hidden relative rounded-xl overflow-hidden border border-slate-300 bg-slate-900">
+                <img id="officePhotoPreviewImg" src="" alt="Bukti Dokumentasi KKO" class="w-full max-h-44 object-cover" />
+                <button
+                  type="button"
+                  onclick="clearOfficePhoto()"
+                  class="absolute top-2 right-2 bg-slate-900/80 hover:bg-rose-600 text-white text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer"
+                >
+                  ✕ Hapus Foto
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Catatan Pemeriksaan -->
+          <div>
+            <label for="officeCatatan" class="block text-xs font-bold text-slate-700 mb-1.5">
+              Catatan Hasil Pemeriksaan / Keterangan Lapangan
+            </label>
+            <textarea
+              id="officeCatatan"
+              rows="3"
+              placeholder="Tuliskan temuan lapangan, jumlah meja/kamar terisi, kondisi mesin kasir, atau kesanggupan Wajib Pajak..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600"
+            ></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onclick="resetOfficeForm()"
+              class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-bold text-slate-700 cursor-pointer"
+            >
+              Batal / Reset
+            </button>
+            <button
+              type="submit"
+              class="px-6 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-sm font-extrabold shadow-sm cursor-pointer"
+            >
+              ✓ Simpan &amp; Tandai Lengkap
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Antrean Catatan Lapangan yang Perlu Dilengkapi -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Daftar Entri KKO (Klik untuk Edit / Lengkapi)</h3>
+            <p class="text-xs text-slate-500">Catatan dengan label kuning berasal dari Mode Lapangan Cepat dan menunggu kelengkapan data kantor.</p>
+          </div>
+          <select id="officeFilterStatus" onchange="renderOfficeEntriesList()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50">
+            <option value="all">Semua Catatan</option>
+            <option value="incomplete">Perlu Dilengkapi Saja</option>
+            <option value="complete">Sudah Lengkap Saja</option>
+          </select>
+        </div>
+
+        <div id="officeEntriesContainer" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODE 3: MASTER DATA WAJIB PAJAK (BONDOWOSO)
+    ====================================================================== -->
+    <section id="view-wp" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Form Tambah / Edit WP (5 Kolom) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Tambah Wajib Pajak Daerah</h2>
+          <p class="text-xs text-slate-500 mt-0.5 mb-4">
+            Data WP yang tersimpan otomatis muncul di pencarian cepat lapangan (mendukung 23 Kecamatan &amp; 219 Desa/Kelurahan Kab. Bondowoso).
+          </p>
+
+          <form id="wpMasterForm" onsubmit="handleAddWp(event)" class="space-y-3.5">
+            <div>
+              <label for="wpNamaUsaha" class="block text-xs font-bold text-slate-700 mb-1">
+                Nama Objek Pajak / Usaha *
+              </label>
+              <input
+                id="wpNamaUsaha"
+                type="text"
+                required
+                placeholder="Contoh: Depot Soto & Rawon Ijen"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="wpNpwpd" class="block text-xs font-bold text-slate-700 mb-1">
+                  NPWPD *
+                </label>
+                <input
+                  id="wpNpwpd"
+                  type="text"
+                  required
+                  placeholder="P.2.00145.01.02"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold"
+                />
+              </div>
+
+              <div>
+                <label for="wpJenisPajak" class="block text-xs font-bold text-slate-700 mb-1">
+                  Jenis Pajak (PBJT / Daerah) *
+                </label>
+                <select
+                  id="wpJenisPajak"
+                  onchange="autoSetDefaultTarifWp()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white"
+                >
+                  <option value="Makanan & Minuman (Restoran)">Makanan &amp; Minuman (Restoran)</option>
+                  <option value="Jasa Perhotelan">Jasa Perhotelan</option>
+                  <option value="Jasa Kesenian & Hiburan">Jasa Kesenian &amp; Hiburan</option>
+                  <option value="Jasa Parkir">Jasa Parkir</option>
+                  <option value="Pajak Mineral Bukan Logam">Pajak Mineral Bukan Logam</option>
+                  <option value="Pajak Air Tanah">Pajak Air Tanah</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="wpKecamatan" class="block text-xs font-bold text-slate-700 mb-1">
+                  Kecamatan (Kab. Bondowoso)
+                </label>
+                <select
+                  id="wpKecamatan"
+                  onchange="populateDesaDropdown('wpKecamatan', 'wpDesa')"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white"
+                ></select>
+              </div>
+
+              <div>
+                <label for="wpDesa" class="block text-xs font-bold text-slate-700 mb-1">
+                  Desa / Kelurahan
+                </label>
+                <select
+                  id="wpDesa"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white"
+                ></select>
+              </div>
+
+              <div>
+                <label for="wpTarifDefault" class="block text-xs font-bold text-slate-700 mb-1">
+                  Tarif Pajak Default (%)
+                </label>
+                <input
+                  id="wpTarifDefault"
+                  type="number"
+                  step="0.5"
+                  value="10"
+                  required
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="wpAlamat" class="block text-xs font-bold text-slate-700 mb-1">
+                Alamat Lengkap &amp; Nama Pemilik / Penanggung Jawab
+              </label>
+              <input
+                id="wpAlamat"
+                type="text"
+                placeholder="Jl. PB Sudirman No. 12 — Bpk. Ahmad"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-3 px-4 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-sm shadow-sm cursor-pointer"
+            >
+              + Simpan ke Master Wajib Pajak
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar Wajib Pajak Terdaftar (7 Kolom) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Daftar Wajib Pajak Terdaftar (<span id="wpCountLabel">0</span>)</h3>
+              <p class="text-xs text-slate-500">Klik "Catat KKO" untuk langsung membuka formulir lapangan WP tersebut.</p>
+            </div>
+            <input
+              type="text"
+              placeholder="Cari di Master WP..."
+              oninput="renderMasterWpList(this.value)"
+              class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-medium w-full sm:w-56"
+            />
+          </div>
+
+          <div id="masterWpContainer" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MODE 4: REKAPITULASI, FILTER & EKSPOR LAPORAN BAPENDA
+    ====================================================================== -->
+    <section id="view-recap" class="hidden space-y-5">
+      <!-- Filter & Aksi Ekspor -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+            <div>
+              <label for="recapSearch" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cari WP / NPWPD / BAP</label>
+              <input
+                id="recapSearch"
+                type="text"
+                placeholder="Kata kunci..."
+                oninput="renderRecapTable()"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm"
+              />
+            </div>
+            <div>
+              <label for="recapFilterJenis" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Jenis Pajak</label>
+              <select id="recapFilterJenis" onchange="renderRecapTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold bg-white">
+                <option value="all">Semua Jenis Pajak</option>
+                <option value="Makanan & Minuman (Restoran)">Makanan &amp; Minuman (Restoran)</option>
+                <option value="Jasa Perhotelan">Jasa Perhotelan</option>
+                <option value="Jasa Kesenian & Hiburan">Jasa Kesenian &amp; Hiburan</option>
+                <option value="Jasa Parkir">Jasa Parkir</option>
+                <option value="Pajak Mineral Bukan Logam">Pajak Mineral Bukan Logam</option>
+                <option value="Pajak Air Tanah">Pajak Air Tanah</option>
+              </select>
+            </div>
+            <div>
+              <label for="recapFilterStatus" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Status Pembayaran</label>
+              <select id="recapFilterStatus" onchange="renderRecapTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold bg-white">
+                <option value="all">Semua Status</option>
+                <option value="Lunas">Lunas</option>
+                <option value="Kurang Bayar">Kurang Bayar</option>
+                <option value="Belum Lapor">Belum Lapor</option>
+                <option value="Teguran">Teguran</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tombol Ekspor & Cetak -->
+          <div class="flex flex-wrap items-center gap-2 pt-1 lg:pt-4">
+            <button
+              type="button"
+              onclick="exportToCsv()"
+              class="px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-2xs cursor-pointer"
+            >
+              📥 Unduh Excel (CSV)
+            </button>
+            <button
+              type="button"
+              onclick="exportBackupJson()"
+              class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer"
+            >
+              💾 Backup JSON
+            </button>
+            <button
+              type="button"
+              onclick="window.print()"
+              class="px-3.5 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs font-extrabold shadow-2xs cursor-pointer"
+            >
+              🖨️ Cetak KKO
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kop Resmi Saat Dicetak -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs print-shadow-none overflow-hidden">
+        <div class="p-4 sm:p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-brand-800">Pemerintah Kabupaten Bondowoso — Badan Pendapatan Daerah</p>
+            <h2 class="text-lg font-extrabold text-slate-900">Rekapitulasi Kartu Kendali Omset (KKO)</h2>
+          </div>
+          <p id="recapPrintDate" class="text-xs text-slate-500 font-medium"></p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-[11px] font-extrabold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4">Tanggal / Masa</th>
+                <th class="py-3 px-4">Wajib Pajak &amp; NPWPD</th>
+                <th class="py-3 px-4">Jenis Pajak</th>
+                <th class="py-3 px-4 text-right">Omset Tercatat</th>
+                <th class="py-3 px-4 text-right">Pajak Terutang</th>
+                <th class="py-3 px-4 text-right">Kurang Bayar</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-center no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="recapTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+            <tfoot id="recapTableFoot" class="bg-slate-50 font-extrabold text-slate-900 border-t-2 border-slate-300 text-xs sm:text-sm"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Pengaturan Data Lokal -->
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 px-1 no-print">
+        <p>Semua data tersimpan otomatis di memori perangkat ini (Offline-Ready).</p>
+        <div class="flex items-center gap-3">
+          <label class="font-bold text-brand-700 hover:underline cursor-pointer">
+            📤 Pulihkan Backup JSON
+            <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="confirmResetDemoData()" class="font-bold text-rose-600 hover:underline cursor-pointer">
+            Reset Data Contoh
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Konfirmasi Reset Data Contoh -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <h3 class="text-lg font-extrabold text-slate-900">Reset ke Data Contoh Bondowoso?</h3>
+      <p class="text-sm text-slate-600">
+        Tindakan ini akan mengganti catatan saat ini dengan data simulasi Wajib Pajak Kabupaten Bondowoso. Pastikan Anda sudah mengunduh cadangan jika diperlukan.
+      </p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-700 cursor-pointer">
+          Batal
+        </button>
+        <button type="button" onclick="executeResetDemoData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">
+          Ya, Reset Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Install Aplikasi ke Layar Utama HP -->
+  <div id="installGuideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-800 bg-brand-50 px-2.5 py-0.5 rounded-lg">
+            Aplikasi Mobile BAPENDA
+          </span>
+          <h3 class="text-lg font-extrabold text-slate-900 mt-1">Pasang KKO di Layar Utama HP</h3>
+        </div>
+        <button type="button" onclick="closeInstallGuideModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs sm:text-sm text-slate-600">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-extrabold text-slate-900 mb-1">🤖 Pengguna Android (Google Chrome):</p>
+          <p>1. Buka halaman aplikasi ini di <strong>Google Chrome</strong> (bukan di dalam jendela pratinjau chat).</p>
+          <p>2. Ketuk ikon <strong>titik tiga (⋮)</strong> di pojok kanan atas browser.</p>
+          <p>3. Pilih <strong>"Tambahkan ke layar utama"</strong> atau <strong>"Install aplikasi"</strong>.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-extrabold text-slate-900 mb-1">🍎 Pengguna iPhone (Safari):</p>
+          <p>Ketuk tombol <strong>Bagikan (Share)</strong> di bagian bawah layar → pilih <strong>"Tambah ke Layar Utama"</strong>.</p>
+        </div>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeInstallGuideModal()" class="px-5 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white text-xs sm:text-sm font-extrabold cursor-pointer">
+          Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Kalkulator Tingkat Hunian Hotel & Rincian Omset (Model Pencatatan KKO Excel) -->
+  <div id="occupancyCalcModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 my-auto space-y-5">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
+        <div>
+          <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider text-brand-800 bg-brand-50 px-2.5 py-0.5 rounded-lg">
+            Format Kertas Kerja Tingkat Hunian &amp; Omset
+          </span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">
+            Hitung Rincian Kamar Hotel &amp; Penjualan Restoran
+          </h3>
+          <p class="text-xs text-slate-500">
+            Isi rincian tipe kamar terisi / nota restoran. Hasil akan otomatis masuk ke kolom Omset &amp; Catatan Pemeriksaan.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closeOccupancyCalcModal()"
+          class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Bagian 1: Tingkat Hunian Kamar Hotel -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+            <span>🏨</span>
+            <span>A. Rincian Tingkat Hunian Kamar (Hotel / Penginapan)</span>
+          </h4>
+          <button
+            type="button"
+            onclick="addRoomTypeRow()"
+            class="text-xs font-bold px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 cursor-pointer"
+          >
+            + Tambah Tipe Kamar
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-600 font-extrabold uppercase text-[10px] border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Tipe Kamar</th>
+                <th class="py-2.5 px-2 text-center">Jml Kamar</th>
+                <th class="py-2.5 px-2 text-center">Kamar Terisi</th>
+                <th class="py-2.5 px-2 text-right">Tarif / Malam (Rp)</th>
+                <th class="py-2.5 px-3 text-right">Subtotal Omset</th>
+                <th class="py-2.5 px-2 text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="roomRowsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div class="flex items-center justify-between text-xs px-1 flex-wrap gap-1">
+          <span class="text-slate-500">Tingkat Hunian (Occupancy Rate): <strong id="calcOccupancyPct" class="text-brand-800 tabular-nums">0%</strong></span>
+          <span class="text-slate-600 font-bold">Subtotal Kamar: <strong id="calcRoomSubtotal" class="text-slate-900 tabular-nums">Rp 0</strong></span>
+        </div>
+      </div>
+
+      <!-- Bagian 2: Omset Restoran / Makan & Minum -->
+      <div class="space-y-2.5 pt-2 border-t border-slate-100">
+        <h4 class="text-xs sm:text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+          <span>🍽️</span>
+          <span>B. Rincian Omset Restoran / Makan &amp; Minum</span>
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div>
+            <label for="calcRestoQty" class="block text-[11px] font-bold text-slate-600 mb-1">
+              Jumlah Nota / Pengunjung
+            </label>
+            <input
+              id="calcRestoQty"
+              type="number"
+              min="0"
+              value="0"
+              oninput="recalculateOccupancyModal()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold tabular-nums bg-white"
+            />
+          </div>
+          <div>
+            <label for="calcRestoAvgPrice" class="block text-[11px] font-bold text-slate-600 mb-1">
+              Rata-rata Belanja / Nota (Rp)
+            </label>
+            <input
+              id="calcRestoAvgPrice"
+              type="text"
+              inputmode="numeric"
+              placeholder="0"
+              oninput="formatCurrencyField(this); recalculateOccupancyModal();"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold tabular-nums bg-white"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">
+              Subtotal Restoran (Rp)
+            </label>
+            <div id="calcRestoSubtotal" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">
+              Rp 0
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Total Gabungan & Tombol Terapkan -->
+      <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold text-teal-900 block">Total Akumulasi Omset (Kamar + Restoran)</span>
+          <strong id="calcGrandTotalOmset" class="text-xl font-extrabold text-teal-950 tabular-nums">Rp 0</strong>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="closeOccupancyCalcModal()"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-xs sm:text-sm cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onclick="applyOccupancyCalcToForm()"
+            class="px-4 py-2.5 rounded-xl bg-brand-800 hover:bg-brand-900 text-white font-extrabold text-xs sm:text-sm shadow-sm cursor-pointer"
+          >
+            ✓ Terapkan ke Form KKO
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATABASE WILAYAH KABUPATEN BONDOWOSO (23 KECAMATAN & 219 DESA/KEL)
+    // =========================================================================
+    const WILAYAH_BONDOWOSO = {
+      "Binakal": ["Baratan", "Bendelan", "Binakal", "Gadingsari", "Jeruk Soksok", "Kembangan", "Sumber Tengah", "Sumberwaru"],
+      "Bondowoso": ["Kelurahan Badean", "Kelurahan Blindungan", "Kelurahan Dabasah", "Kelurahan Kademangan", "Kelurahan Kota Kulon", "Kelurahan Nangkaan", "Kelurahan Tamansari", "Kembang", "Pancoran", "Pejaten", "Sukowiryo"],
+      "Botolinggo": ["Botolinggo", "Gayam", "Gayam Lor", "Klekean", "Lanas", "Lumutan", "Penang", "Sumbercanting"],
+      "Cermee": ["Bajulmati", "Batuampar", "Batusalang", "Bercak", "Bercak Asri", "Cermee", "Grujugan", "Jirek Mas", "Kladi", "Palangan", "Ramban Kulon", "Ramban Wetan", "Solor", "Suling Kulon", "Suling Wetan"],
+      "Curahdami": ["Kelurahan Curahdami", "Curahpoh", "Jetis", "Kupang", "Locare", "Pakuwesi", "Penambangan", "Petung", "Poncogati", "Selolembu", "Sumbersalak", "Sumbersuko"],
+      "Grujugan": ["Dadapan", "Dawuhan", "Grujugan Kidul", "Kabuaran", "Kejawan", "Pekauman", "Sumberpandan", "Taman", "Tegal Mijin", "Wanawisata / Wonosari", "Wonosari"],
+      "Ijen": ["Jampit", "Kali Gedang", "Kalianyar", "Kalisat", "Sempol", "Sumberejo"],
+      "Jambesari Darus Sholah": ["Grujugan Lor", "Jambeanom", "Jambesari", "Pejagan", "Pengarang", "Pucanganom", "Sumberanyar", "Sumberjeruk", "Tegalpasir"],
+      "Klabang": ["Besuk", "Blimbing", "Karanganyar", "Karangsengon", "Klabang", "Klampokan", "Leprak", "Pandan", "Sumberdumpyong", "Sumbersuko", "Wonoboyo", "Wonokerto"],
+      "Maesan": ["Gambangan", "Gunungsari", "Maesan", "Pakuniran", "Penanggungan", "Pujer Baru", "Sucolor", "Suger Lor", "Sumberanyar", "Sumberpakem", "Sumbersari", "Tanahwulan"],
+      "Pakem": ["Andungsari", "Ardisaeng", "Gadingsari", "Kupang", "Pakem", "Patemon", "Petung", "Sumberdumpyong"],
+      "Prajekan": ["Bandilan", "Cangkring", "Prajekan Kidul", "Prajekan Lor", "Sempol", "Tarum", "Walidono"],
+      "Pujer": ["Alassumur", "Kejayan", "Mangli", "Maskuning Kulon", "Maskuning Wetan", "Mengok", "Padasan", "Randucangkring", "Sukodono", "Sukokerto", "Sukowono"],
+      "Sukosari": ["Kerang", "Nogosari", "Pecalongan", "Sukosari Lor"],
+      "Sumberwringin": ["Rejoagung", "Sukorejo", "Sukosari Kidul", "Sumbergading", "Sumberwringin", "Tegaljati"],
+      "Taman Krocok": ["Gentong", "Kemuningan", "Krocok", "Paguan", "Sumberkokap", "Taman", "Trebungan"],
+      "Tamanan": ["Kalianyar", "Karangmelok", "Kemirian", "Mengen", "Sukosari", "Sumberanom", "Sumberkemuning", "Tamanan", "Wonosuko"],
+      "Tapen": ["Cindogo", "Gununganyar", "Jurangsapi", "Kalitapen", "Mangli Wetan", "Mrawan", "Taal", "Tapen", "Wonokusumo"],
+      "Tegalampel": ["Karanganyar", "Klabang", "Klabang Agung", "Mandiro", "Purnama", "Kelurahan Sekarputih", "Tanggulangin", "Tegalampel"],
+      "Tenggarang": ["Bataan", "Dawuhan", "Gebang", "Kajar", "Kesemek", "Koncer Darul Aman", "Koncer Kidul", "Lojajar", "Pekalongan", "Sumbersalam", "Tangsil Kulon", "Kelurahan Tenggarang"],
+      "Tlogosari": ["Brambang Darussalam", "Gunosari", "Jebung Kidul", "Jebung Lor", "Kembang", "Pakisan", "Patemon", "Sulek", "Tlogosari", "Trotosari"],
+      "Wonosari": ["Bendoarum", "Jumpong", "Kapuran", "Lombok Kulon", "Lombok Wetan", "Pasarejo", "Pelalangan", "Sumberkalong", "Tangsil Wetan", "Traktakan", "Tumpeng", "Wonosari"],
+      "Wringin": ["Ampelan", "Banyuputih", "Banyuwulu", "Bukor", "Glingseran", "Gubrih", "Jambewungu", "Jatisari", "Jatitamban", "Sumbercanting", "Sumbermalang", "Wringin", "Ambulu"]
+    };
+
+    // =========================================================================
+    // 2. STATE & PENYIMPANAN LOKAL (OFFLINE-READY)
+    // =========================================================================
+    const STORAGE_KEY_WP = 'kko_bapenda_bondowoso_wp_v2';
+    const STORAGE_KEY_ENTRIES = 'kko_bapenda_bondowoso_entries_v2';
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const currentMonthStr = todayStr.slice(0, 7);
+
+    let wpList = [];
+    let kkoEntries = [];
+    let selectedQuickWpId = '';
+    let quickMethod = 'Uji Petik';
+    let quickStatus = 'Lunas';
+    let quickGpsCoords = '';
+    let quickPhotoDataUrl = '';
+    let officePhotoDataUrl = '';
+    let occupancyCalcTarget = 'quick';
+    let roomCalcRows = [
+      { type: 'Standard', total: 10, occupied: 6, rate: 250000 },
+      { type: 'Deluxe', total: 6, occupied: 4, rate: 400000 },
+      { type: 'VIP / Suite', total: 2, occupied: 1, rate: 650000 }
+    ];
+
+    const DEMO_WP_DATA = [
+      {
+        id: 'wp-1',
+        namaUsaha: 'Hotel & Resto Ijen View Bondowoso',
+        npwpd: 'P.1.00012.01.01',
+        jenisPajak: 'Jasa Perhotelan',
+        kecamatan: 'Bondowoso',
+        desa: 'Kelurahan Tamansari',
+        tarifDefault: 10,
+        alamat: 'Jl. Kis Mangunsarkoro No. 88 — Manajemen Ijen View'
+      },
+      {
+        id: 'wp-2',
+        namaUsaha: 'Depot Rawon & Soto Kladi',
+        npwpd: 'P.2.00045.01.02',
+        jenisPajak: 'Makanan & Minuman (Restoran)',
+        kecamatan: 'Bondowoso',
+        desa: 'Kelurahan Dabasah',
+        tarifDefault: 10,
+        alamat: 'Jl. RE Martadinata No. 14 — Hj. Siti Aminah'
+      },
+      {
+        id: 'wp-3',
+        namaUsaha: 'Kafe Kopi Arabika Raung',
+        npwpd: 'P.2.00108.01.02',
+        jenisPajak: 'Makanan & Minuman (Restoran)',
+        kecamatan: 'Tenggarang',
+        desa: 'Kelurahan Tenggarang',
+        tarifDefault: 10,
+        alamat: 'Jl. Raya Situbondo Km. 3 — Bpk. Hendra'
+      },
+      {
+        id: 'wp-4',
+        namaUsaha: 'Homestay Kawah Wurung & Resto',
+        npwpd: 'P.1.00089.02.01',
+        jenisPajak: 'Jasa Perhotelan',
+        kecamatan: 'Ijen',
+        desa: 'Jampit',
+        tarifDefault: 10,
+        alamat: 'Kawasan Wisata Kawah Ijen — Bpk. Agus'
+      }
+    ];
+
+    const DEMO_ENTRIES_DATA = [
+      {
+        id: 'kko-101',
+        wpId: 'wp-1',
+        namaUsaha: 'Hotel & Resto Ijen View Bondowoso',
+        npwpd: 'P.1.00012.01.01',
+        jenisPajak: 'Jasa Perhotelan',
+        kecamatan: 'Bondowoso',
+        desa: 'Kelurahan Tamansari',
+        tanggal: todayStr,
+        masaPajak: currentMonthStr,
+        omset: 18500000,
+        tarif: 10,
+        pajakTerutang: 1850000,
+        sudahSetor: 1200000,
+        kurangBayar: 650000,
+        metode: 'Uji Petik',
+        status: 'Kurang Bayar',
+        nomorBap: '973/014/430.10.3/2026',
+        petugas: 'Tim Pemeriksa I BAPENDA',
+        gpsCoords: '-7.914520, 113.822110',
+        photoDataUrl: '',
+        catatan: 'Uji petik hunian kamar akhir pekan (14 kamar terisi) & penjualan resto.',
+        isIncomplete: false
+      },
+      {
+        id: 'kko-102',
+        wpId: 'wp-2',
+        namaUsaha: 'Depot Rawon & Soto Kladi',
+        npwpd: 'P.2.00045.01.02',
+        jenisPajak: 'Makanan & Minuman (Restoran)',
+        kecamatan: 'Bondowoso',
+        desa: 'Kelurahan Dabasah',
+        tanggal: todayStr,
+        masaPajak: currentMonthStr,
+        omset: 4200000,
+        tarif: 10,
+        pajakTerutang: 420000,
+        sudahSetor: 0,
+        kurangBayar: 420000,
+        metode: 'Nota/Bon',
+        status: 'Belum Lapor',
+        nomorBap: '',
+        petugas: 'Petugas Lapangan',
+        gpsCoords: '-7.912880, 113.819400',
+        photoDataUrl: '',
+        catatan: 'Catatan cepat lapangan dari rekap bon kasir shift siang.',
+        isIncomplete: true
+      }
+    ];
+
+    function loadState() {
+      try {
+        const rawWp = localStorage.getItem(STORAGE_KEY_WP);
+        const rawEntries = localStorage.getItem(STORAGE_KEY_ENTRIES);
+        wpList = rawWp ? JSON.parse(rawWp) : [...DEMO_WP_DATA];
+        kkoEntries = rawEntries ? JSON.parse(rawEntries) : [...DEMO_ENTRIES_DATA];
+        if (!rawWp) saveState();
+      } catch (err) {
+        wpList = [...DEMO_WP_DATA];
+        kkoEntries = [...DEMO_ENTRIES_DATA];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_WP, JSON.stringify(wpList));
+        localStorage.setItem(STORAGE_KEY_ENTRIES, JSON.stringify(kkoEntries));
+      } catch (err) {
+        showToast('Memori penyimpanan perangkat penuh! Hapus beberapa foto bukti lama atau unduh backup JSON.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILITAS FORMATTER & NOTIFIKASI TOAST
+    // =========================================================================
+    function formatRupiah(num) {
+      const val = Math.round(Number(num) || 0);
+      return 'Rp ' + val.toLocaleString('id-ID');
+    }
+
+    function parseCurrency(str) {
+      if (typeof str === 'number') return str;
+      const digits = String(str || '').replace(/[^\d]/g, '');
+      return parseInt(digits, 10) || 0;
+    }
+
+    function formatCurrencyField(input) {
+      const num = parseCurrency(input.value);
+      input.value = num > 0 ? num.toLocaleString('id-ID') : '';
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-brand-950 text-white border-brand-700',
+        warning: 'bg-amber-900 text-amber-50 border-amber-600',
+        error: 'bg-rose-900 text-rose-50 border-rose-600'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-bold flex items-center justify-between gap-2 transition-all ${colors[type] || colors.success}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 4. NAVIGASI MODE & RINGKASAN KPI
+    // =========================================================================
+    function switchMode(mode) {
+      const modes = ['field', 'office', 'wp', 'recap'];
+      modes.forEach((m) => {
+        const viewEl = document.getElementById(`view-${m}`);
+        const btnEl = document.getElementById(`tabBtn-${m}`);
+        if (viewEl) viewEl.classList.toggle('hidden', m !== mode);
+        if (btnEl) {
+          if (m === mode) {
+            btnEl.className = 'px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-teal-500 text-slate-950 shadow-xs cursor-pointer';
+          } else {
+            btnEl.className = 'px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:bg-brand-800/70 transition-all flex items-center justify-center gap-1.5 cursor-pointer relative';
+          }
+        }
+      });
+
+      if (mode === 'office') {
+        populateOfficeWpSelect();
+        renderOfficeEntriesList();
+      } else if (mode === 'wp') {
+        renderMasterWpList();
+      } else if (mode === 'recap') {
+        renderRecapTable();
+      } else if (mode === 'field') {
+        renderFieldRecentList();
+      }
+    }
+
+    function updateAllViews() {
+      updateKpiSummary();
+      renderFieldRecentList();
+      populateOfficeWpSelect();
+      renderOfficeEntriesList();
+      renderMasterWpList();
+      renderRecapTable();
+    }
+
+    function updateKpiSummary() {
+      const totalEntries = kkoEntries.length;
+      const incompleteCount = kkoEntries.filter((e) => e.isIncomplete).length;
+      const totalOmset = kkoEntries.reduce((acc, e) => acc + (Number(e.omset) || 0), 0);
+      const totalPajak = kkoEntries.reduce((acc, e) => acc + (Number(e.pajakTerutang) || 0), 0);
+      const totalSelisih = kkoEntries.reduce((acc, e) => acc + Math.max(0, Number(e.kurangBayar) || 0), 0);
+
+      document.getElementById('kpiTotalEntries').textContent = totalEntries;
+      document.getElementById('kpiIncompleteText').textContent = `${incompleteCount} perlu dilengkapi`;
+      document.getElementById('kpiTotalOmset').textContent = formatRupiah(totalOmset);
+      document.getElementById('kpiTotalPajak').textContent = formatRupiah(totalPajak);
+      document.getElementById('kpiTotalSelisih').textContent = formatRupiah(totalSelisih);
+
+      const badge = document.getElementById('badgeIncomplete');
+      if (badge) {
+        if (incompleteCount > 0) {
+          badge.textContent = incompleteCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. MODE LAPANGAN CEPAT (QUICK FIELD ENTRY)
+    // =========================================================================
+    function filterQuickWpList(query) {
+      const dropdown = document.getElementById('quickWpDropdown');
+      if (!dropdown) return;
+      const q = (query || '').toLowerCase().trim();
+      const filtered = wpList.filter(
+        (wp) =>
+          wp.namaUsaha.toLowerCase().includes(q) ||
+          wp.npwpd.toLowerCase().includes(q) ||
+          (wp.kecamatan || '').toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        dropdown.innerHTML = `<div class="p-3 text-xs text-slate-500 text-center">Wajib Pajak tidak ditemukan. Klik <strong>+ Tambah WP Baru</strong> di atas.</div>`;
+        return;
+      }
+
+      dropdown.innerHTML = filtered
+        .map(
+          (wp) => `
+          <button
+            type="button"
+            onclick="selectQuickWp('${wp.id}')"
+            class="w-full text-left px-3.5 py-2.5 hover:bg-brand-50 transition flex items-center justify-between gap-2 cursor-pointer ${selectedQuickWpId === wp.id ? 'bg-brand-50/90' : ''}"
+          >
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${wp.namaUsaha}</p>
+              <p class="text-[11px] text-slate-500 truncate">${wp.npwpd} • ${wp.jenisPajak} (${wp.kecamatan})</p>
+            </div>
+            <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${wp.tarifDefault}%</span>
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function selectQuickWp(wpId) {
+      const wp = wpList.find((w) => w.id === wpId);
+      if (!wp) return;
+      selectedQuickWpId = wp.id;
+
+      document.getElementById('quickWpSearch').value = wp.namaUsaha;
+      document.getElementById('quickSelectedBadge').classList.remove('hidden');
+      document.getElementById('quickWpDropdown').classList.add('hidden');
+
+      const card = document.getElementById('quickWpSummaryCard');
+      card.classList.remove('hidden');
+      document.getElementById('quickWpTitle').textContent = wp.namaUsaha;
+      document.getElementById('quickWpMeta').textContent = `${wp.npwpd} • ${wp.jenisPajak} • Kec. ${wp.kecamatan} (Tarif ${wp.tarifDefault}%)`;
+      updateQuickTaxPreview();
+    }
+
+    function clearQuickWpSelection() {
+      selectedQuickWpId = '';
+      document.getElementById('quickWpSearch').value = '';
+      document.getElementById('quickSelectedBadge').classList.add('hidden');
+      document.getElementById('quickWpSummaryCard').classList.add('hidden');
+      document.getElementById('quickWpDropdown').classList.remove('hidden');
+      filterQuickWpList('');
+      updateQuickTaxPreview();
+    }
+
+    function setQuickMethod(method) {
+      quickMethod = method;
+      document.querySelectorAll('.quick-method-btn').forEach((btn) => {
+        const active = btn.dataset.method === method;
+        btn.className = active
+          ? 'quick-method-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-brand-700 bg-brand-800 text-white cursor-pointer'
+          : 'quick-method-btn py-2.5 px-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer';
+      });
+    }
+
+    function setQuickStatus(status) {
+      quickStatus = status;
+      document.querySelectorAll('.quick-status-btn').forEach((btn) => {
+        const active = btn.dataset.status === status;
+        btn.className = active
+          ? 'quick-status-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-emerald-600 bg-emerald-600 text-white cursor-pointer'
+          : 'quick-status-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer';
+      });
+    }
+
+    function addQuickNominal(amount) {
+      const input = document.getElementById('quickOmsetInput');
+      const current = parseCurrency(input.value);
+      const next = current + amount;
+      input.value = next.toLocaleString('id-ID');
+      updateQuickTaxPreview();
+    }
+
+    function clearQuickNominal() {
+      const input = document.getElementById('quickOmsetInput');
+      input.value = '';
+      updateQuickTaxPreview();
+    }
+
+    function updateQuickTaxPreview() {
+      const omset = parseCurrency(document.getElementById('quickOmsetInput')?.value);
+      const wp = wpList.find((w) => w.id === selectedQuickWpId);
+      const tarif = wp ? Number(wp.tarifDefault) : 10;
+      const pajak = Math.round((omset * tarif) / 100);
+      const previewEl = document.getElementById('quickTaxPreview');
+      if (previewEl) previewEl.textContent = `Estimasi Pajak (${tarif}%): ${formatRupiah(pajak)}`;
+    }
+
+    function handleQuickSubmit(event, markIncomplete = true) {
+      if (event) event.preventDefault();
+      if (!selectedQuickWpId) {
+        showToast('Silakan pilih Wajib Pajak terlebih dahulu dari daftar!', 'warning');
+        document.getElementById('quickWpSearch').focus();
+        return;
+      }
+
+      const wp = wpList.find((w) => w.id === selectedQuickWpId);
+      const tanggal = document.getElementById('quickDate').value || todayStr;
+      const omset = parseCurrency(document.getElementById('quickOmsetInput').value);
+
+      if (omset <= 0) {
+        showToast('Masukkan nominal Omset Tercatat lebih dari Rp 0.', 'warning');
+        return;
+      }
+
+      const tarif = Number(wp.tarifDefault) || 10;
+      const pajakTerutang = Math.round((omset * tarif) / 100);
+      const sudahSetor = quickStatus === 'Lunas' ? pajakTerutang : 0;
+      const kurangBayar = Math.max(0, pajakTerutang - sudahSetor);
+
+      const newEntry = {
+        id: 'kko-' + Date.now(),
+        wpId: wp.id,
+        namaUsaha: wp.namaUsaha,
+        npwpd: wp.npwpd,
+        jenisPajak: wp.jenisPajak,
+        kecamatan: wp.kecamatan || 'Bondowoso',
+        desa: wp.desa || '',
+        tanggal,
+        masaPajak: tanggal.slice(0, 7),
+        omset,
+        tarif,
+        pajakTerutang,
+        sudahSetor,
+        kurangBayar,
+        metode: quickMethod,
+        status: quickStatus,
+        nomorBap: '',
+        petugas: 'Petugas Lapangan',
+        gpsCoords: quickGpsCoords,
+        photoDataUrl: quickPhotoDataUrl,
+        catatan: window._lastOccupancyNote || `Pencatatan cepat lapangan (${quickMethod}).`,
+        isIncomplete: markIncomplete
+      };
+
+      window._lastOccupancyNote = '';
+      kkoEntries.unshift(newEntry);
+      saveState();
+
+      // Reset form lapangan
+      document.getElementById('quickOmsetInput').value = '';
+      clearQuickPhoto();
+      updateQuickTaxPreview();
+      updateAllViews();
+
+      showToast(
+        markIncomplete
+          ? 'Catatan lapangan tersimpan & masuk antrean "Perlu Dilengkapi" di kantor.'
+          : 'Catatan KKO berhasil disimpan sebagai Final!',
+        'success'
+      );
+    }
+
+    function renderFieldRecentList() {
+      const container = document.getElementById('fieldRecentList');
+      if (!container) return;
+
+      if (kkoEntries.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Belum ada catatan lapangan.</div>`;
+        return;
+      }
+
+      container.innerHTML = kkoEntries
+        .slice(0, 8)
+        .map(
+          (item) => `
+          <div class="p-3 rounded-xl border ${item.isIncomplete ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-slate-50/60'} space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${item.namaUsaha}</p>
+                <p class="text-[11px] text-slate-500">${item.tanggal} • ${item.metode} ${item.gpsCoords ? '• 📍 GPS' : ''}</p>
+              </div>
+              <span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
+                item.isIncomplete
+                  ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                  : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+              }">
+                ${item.isIncomplete ? 'Perlu Dilengkapi' : 'Lengkap'}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between pt-1 border-t border-slate-200/70">
+              <div>
+                <span class="text-[11px] text-slate-500">Omset:</span>
+                <strong class="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">${formatRupiah(item.omset)}</strong>
+              </div>
+              <button
+                type="button"
+                onclick="editEntryInOffice('${item.id}')"
+                class="text-xs font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-brand-50 text-brand-800 border border-slate-300 cursor-pointer"
+              >
+                Lengkapi →
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // 6. GEOTAGGING GPS & KAMERA BUKTI DENGAN WATERMARK BAPENDA
+    // =========================================================================
+    function captureQuickGps() {
+      const btnText = document.getElementById('btnQuickGpsText');
+      if (!navigator.geolocation) {
+        showToast('Perangkat/browser tidak mendukung GPS.', 'error');
+        return;
+      }
+      if (btnText) btnText.textContent = 'Mengunci Satelit GPS...';
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lng = pos.coords.longitude.toFixed(6);
+          quickGpsCoords = `${lat}, ${lng}`;
+
+          document.getElementById('quickGpsBadge').textContent = '✓ GPS Terkunci';
+          document.getElementById('quickGpsBadge').className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800';
+          document.getElementById('quickGpsInfoBox').classList.remove('hidden');
+          document.getElementById('quickGpsCoordsText').textContent = quickGpsCoords;
+          document.getElementById('quickGpsMapLink').href = `https://www.google.com/maps?q=${lat},${lng}`;
+          if (btnText) btnText.textContent = 'Perbarui Lokasi GPS';
+          showToast('Koordinat GPS berhasil dikunci!', 'success');
+        },
+        () => {
+          if (btnText) btnText.textContent = 'Tag Lokasi GPS Sekarang';
+          showToast('Gagal mengambil GPS. Pastikan izin lokasi HP aktif.', 'warning');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function captureOfficeGps() {
+      if (!navigator.geolocation) {
+        showToast('Perangkat tidak mendukung GPS.', 'error');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+          document.getElementById('officeGpsCoords').value = coords;
+          updateOfficeMapLink();
+          showToast('Koordinat GPS berhasil diperbarui.', 'success');
+        },
+        () => showToast('Izin lokasi tidak aktif di perangkat.', 'warning'),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function updateOfficeMapLink() {
+      const val = (document.getElementById('officeGpsCoords')?.value || '').trim();
+      const link = document.getElementById('officeGpsMapLink');
+      if (!link) return;
+      if (val.includes(',')) {
+        link.href = `https://www.google.com/maps?q=${encodeURIComponent(val)}`;
+        link.classList.remove('hidden');
+        link.classList.add('flex');
+      } else {
+        link.classList.add('hidden');
+        link.classList.remove('flex');
+      }
+    }
+
+    function handlePhotoUpload(event, target) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 960;
+          const scale = Math.min(1, maxWidth / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          // Watermark Resmi BAPENDA Bondowoso
+          const barHeight = Math.max(44, Math.round(canvas.height * 0.08));
+          ctx.fillStyle = 'rgba(4, 47, 46, 0.82)';
+          ctx.fillRect(0, canvas.height - barHeight, canvas.width, barHeight);
+
+          ctx.fillStyle = '#ffffff';
+          const fontSize = Math.max(12, Math.round(barHeight * 0.34));
+          ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+          const timestamp = new Date().toLocaleString('id-ID');
+          const gpsStr = target === 'quick' ? quickGpsCoords : document.getElementById('officeGpsCoords')?.value;
+          ctx.fillText(`BAPENDA KAB. BONDOWOSO — KKO LAPANGAN | ${timestamp}`, 12, canvas.height - barHeight + fontSize + 4);
+          if (gpsStr) {
+            ctx.fillStyle = '#99f6e4';
+            ctx.fillText(`GPS: ${gpsStr}`, 12, canvas.height - 8);
+          }
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          if (target === 'quick') {
+            quickPhotoDataUrl = compressedDataUrl;
+            document.getElementById('quickPhotoPreviewImg').src = compressedDataUrl;
+            document.getElementById('quickPhotoPreviewBox').classList.remove('hidden');
+          } else {
+            officePhotoDataUrl = compressedDataUrl;
+            document.getElementById('officePhotoPreviewImg').src = compressedDataUrl;
+            document.getElementById('officePhotoPreviewBox').classList.remove('hidden');
+          }
+          showToast('Foto bukti terkompres & diberi watermark GPS.', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearQuickPhoto() {
+      quickPhotoDataUrl = '';
+      const input = document.getElementById('quickPhotoInput');
+      if (input) input.value = '';
+      document.getElementById('quickPhotoPreviewBox')?.classList.add('hidden');
+    }
+
+    function clearOfficePhoto() {
+      officePhotoDataUrl = '';
+      const input = document.getElementById('officePhotoInput');
+      if (input) input.value = '';
+      document.getElementById('officePhotoPreviewBox')?.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 7. MODE LANJUTAN / KANTOR (OFFICE DETAIL FORM)
+    // =========================================================================
+    function populateOfficeWpSelect() {
+      const sel = document.getElementById('officeWpSelect');
+      if (!sel) return;
+      sel.innerHTML = wpList
+        .map((wp) => `<option value="${wp.id}">${wp.namaUsaha} (${wp.npwpd}) — ${wp.jenisPajak}</option>`)
+        .join('');
+    }
+
+    function onOfficeWpChange() {
+      const wpId = document.getElementById('officeWpSelect')?.value;
+      const wp = wpList.find((w) => w.id === wpId);
+      if (wp) {
+        document.getElementById('officeTarif').value = wp.tarifDefault;
+        recalculateOfficeTax();
+      }
+    }
+
+    function recalculateOfficeTax() {
+      const omset = parseCurrency(document.getElementById('officeOmset')?.value);
+      const tarif = parseFloat(document.getElementById('officeTarif')?.value) || 0;
+      const sudahSetor = parseCurrency(document.getElementById('officeSudahSetor')?.value);
+
+      const pajakTerutang = Math.round((omset * tarif) / 100);
+      const selisih = Math.max(0, pajakTerutang - sudahSetor);
+
+      document.getElementById('officePajakTerutang').value = formatRupiah(pajakTerutang);
+      document.getElementById('officeSelisihBadge').textContent = formatRupiah(selisih);
+    }
+
+    function editEntryInOffice(entryId) {
+      const entry = kkoEntries.find((e) => e.id === entryId);
+      if (!entry) return;
+
+      switchMode('office');
+      document.getElementById('officeEditId').value = entry.id;
+      document.getElementById('officeWpSelect').value = entry.wpId;
+      document.getElementById('officeMasaPajak').value = entry.masaPajak || currentMonthStr;
+      document.getElementById('officeTanggal').value = entry.tanggal || todayStr;
+      document.getElementById('officeOmset').value = (Number(entry.omset) || 0).toLocaleString('id-ID');
+      document.getElementById('officeTarif').value = entry.tarif || 10;
+      document.getElementById('officeSudahSetor').value = entry.sudahSetor ? Number(entry.sudahSetor).toLocaleString('id-ID') : '';
+      document.getElementById('officeNomorBap').value = entry.nomorBap || '';
+      document.getElementById('officeMetode').value = entry.metode || 'Uji Petik';
+      document.getElementById('officeStatus').value = entry.status || 'Lunas';
+      document.getElementById('officePetugas').value = entry.petugas || '';
+      document.getElementById('officeGpsCoords').value = entry.gpsCoords || '';
+      document.getElementById('officeCatatan').value = entry.catatan || '';
+
+      officePhotoDataUrl = entry.photoDataUrl || '';
+      if (officePhotoDataUrl) {
+        document.getElementById('officePhotoPreviewImg').src = officePhotoDataUrl;
+        document.getElementById('officePhotoPreviewBox').classList.remove('hidden');
+      } else {
+        clearOfficePhoto();
+      }
+
+      updateOfficeMapLink();
+      recalculateOfficeTax();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`Memuat data "${entry.namaUsaha}" untuk dilengkapi.`, 'success');
+    }
+
+    function resetOfficeForm() {
+      document.getElementById('officeDetailForm').reset();
+      document.getElementById('officeEditId').value = '';
+      document.getElementById('officeTanggal').value = todayStr;
+      document.getElementById('officeMasaPajak').value = currentMonthStr;
+      document.getElementById('officeTarif').value = 10;
+      clearOfficePhoto();
+      updateOfficeMapLink();
+      recalculateOfficeTax();
+    }
+
+    function handleOfficeSubmit(event) {
+      event.preventDefault();
+      const editId = document.getElementById('officeEditId').value;
+      const wpId = document.getElementById('officeWpSelect').value;
+      const wp = wpList.find((w) => w.id === wpId) || wpList[0];
+
+      const omset = parseCurrency(document.getElementById('officeOmset').value);
+      const tarif = parseFloat(document.getElementById('officeTarif').value) || 0;
+      const sudahSetor = parseCurrency(document.getElementById('officeSudahSetor').value);
+      const pajakTerutang = Math.round((omset * tarif) / 100);
+      const kurangBayar = Math.max(0, pajakTerutang - sudahSetor);
+
+      const payload = {
+        id: editId || 'kko-' + Date.now(),
+        wpId: wp.id,
+        namaUsaha: wp.namaUsaha,
+        npwpd: wp.npwpd,
+        jenisPajak: wp.jenisPajak,
+        kecamatan: wp.kecamatan || 'Bondowoso',
+        desa: wp.desa || '',
+        tanggal: document.getElementById('officeTanggal').value || todayStr,
+        masaPajak: document.getElementById('officeMasaPajak').value || currentMonthStr,
+        omset,
+        tarif,
+        pajakTerutang,
+        sudahSetor,
+        kurangBayar,
+        metode: document.getElementById('officeMetode').value,
+        status: document.getElementById('officeStatus').value,
+        nomorBap: document.getElementById('officeNomorBap').value.trim(),
+        petugas: document.getElementById('officePetugas').value.trim() || 'Petugas BAPENDA',
+        gpsCoords: document.getElementById('officeGpsCoords').value.trim(),
+        photoDataUrl: officePhotoDataUrl,
+        catatan: document.getElementById('officeCatatan').value.trim(),
+        isIncomplete: false
+      };
+
+      if (editId) {
+        const idx = kkoEntries.findIndex((e) => e.id === editId);
+        if (idx !== -1) kkoEntries[idx] = payload;
+      } else {
+        kkoEntries.unshift(payload);
+      }
+
+      saveState();
+      resetOfficeForm();
+      updateAllViews();
+      showToast('Data KKO lengkap berhasil disimpan!', 'success');
+    }
+
+    function renderOfficeEntriesList() {
+      const container = document.getElementById('officeEntriesContainer');
+      if (!container) return;
+      const filter = document.getElementById('officeFilterStatus')?.value || 'all';
+
+      const list = kkoEntries.filter((e) => {
+        if (filter === 'incomplete') return e.isIncomplete;
+        if (filter === 'complete') return !e.isIncomplete;
+        return true;
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Tidak ada catatan pada filter ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = list
+        .map(
+          (item) => `
+          <div class="p-3.5 rounded-xl border ${item.isIncomplete ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-extrabold text-slate-900">${item.namaUsaha}</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
+                  item.isIncomplete ? 'bg-amber-200 text-amber-900' : 'bg-emerald-100 text-emerald-800'
+                }">
+                  ${item.isIncomplete ? 'Perlu Dilengkapi' : 'Lengkap'}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">
+                ${item.tanggal} • Omset: <strong class="text-slate-800">${formatRupiah(item.omset)}</strong> • Pajak: <strong class="text-brand-800">${formatRupiah(item.pajakTerutang)}</strong>
+              </p>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <button
+                type="button"
+                onclick="editEntryInOffice('${item.id}')"
+                class="px-3 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold cursor-pointer"
+              >
+                Edit / Lengkapi
+              </button>
+              <button
+                type="button"
+                onclick="deleteKkoEntry('${item.id}')"
+                class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-rose-50 hover:text-rose-700 text-xs font-bold text-slate-600 cursor-pointer"
+              >
+                Hapus
+              </button>
+            </div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function deleteKkoEntry(id) {
+      kkoEntries = kkoEntries.filter((e) => e.id !== id);
+      saveState();
+      updateAllViews();
+      showToast('Catatan KKO dihapus.', 'warning');
+    }
+
+    // =========================================================================
+    // 8. MASTER WAJIB PAJAK & WILAYAH BONDOWOSO
+    // =========================================================================
+    function initWilayahDropdowns() {
+      const kecSelect = document.getElementById('wpKecamatan');
+      if (!kecSelect) return;
+      const kecNames = Object.keys(WILAYAH_BONDOWOSO).sort();
+      kecSelect.innerHTML = kecNames.map((k) => `<option value="${k}">${k}</option>`).join('');
+      kecSelect.value = 'Bondowoso';
+      populateDesaDropdown('wpKecamatan', 'wpDesa');
+    }
+
+    function populateDesaDropdown(kecSelectId, desaSelectId) {
+      const kecVal = document.getElementById(kecSelectId)?.value || 'Bondowoso';
+      const desaSelect = document.getElementById(desaSelectId);
+      if (!desaSelect) return;
+      const list = WILAYAH_BONDOWOSO[kecVal] || [];
+      desaSelect.innerHTML = list.map((d) => `<option value="${d}">${d}</option>`).join('');
+    }
+
+    function autoSetDefaultTarifWp() {
+      const jenis = document.getElementById('wpJenisPajak')?.value || '';
+      const tarifInput = document.getElementById('wpTarifDefault');
+      if (!tarifInput) return;
+      if (jenis.includes('Hiburan')) tarifInput.value = 15;
+      else if (jenis.includes('Mineral') || jenis.includes('Air Tanah')) tarifInput.value = 20;
+      else tarifInput.value = 10;
+    }
+
+    function handleAddWp(event) {
+      event.preventDefault();
+      const newWp = {
+        id: 'wp-' + Date.now(),
+        namaUsaha: document.getElementById('wpNamaUsaha').value.trim(),
+        npwpd: document.getElementById('wpNpwpd').value.trim(),
+        jenisPajak: document.getElementById('wpJenisPajak').value,
+        kecamatan: document.getElementById('wpKecamatan').value,
+        desa: document.getElementById('wpDesa').value,
+        tarifDefault: parseFloat(document.getElementById('wpTarifDefault').value) || 10,
+        alamat: document.getElementById('wpAlamat').value.trim()
+      };
+
+      wpList.unshift(newWp);
+      saveState();
+      document.getElementById('wpMasterForm').reset();
+      initWilayahDropdowns();
+      updateAllViews();
+      showToast(`Wajib Pajak "${newWp.namaUsaha}" ditambahkan ke Master WP.`, 'success');
+    }
+
+    function renderMasterWpList(query = '') {
+      const container = document.getElementById('masterWpContainer');
+      const countLabel = document.getElementById('wpCountLabel');
+      if (!container) return;
+
+      const q = query.toLowerCase().trim();
+      const filtered = wpList.filter(
+        (wp) =>
+          wp.namaUsaha.toLowerCase().includes(q) ||
+          wp.npwpd.toLowerCase().includes(q) ||
+          (wp.kecamatan || '').toLowerCase().includes(q) ||
+          (wp.desa || '').toLowerCase().includes(q)
+      );
+
+      if (countLabel) countLabel.textContent = filtered.length;
+
+      container.innerHTML = filtered
+        .map(
+          (wp) => `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-slate-900 truncate">${wp.namaUsaha}</p>
+              <p class="text-xs text-slate-600">${wp.npwpd} • ${wp.jenisPajak} (${wp.tarifDefault}%)</p>
+              <p class="text-[11px] text-slate-500 truncate">Kec. ${wp.kecamatan}${wp.desa ? ', ' + wp.desa : ''} ${wp.alamat ? '— ' + wp.alamat : ''}</p>
+            </div>
+            <button
+              type="button"
+              onclick="jumpToFieldWithWp('${wp.id}')"
+              class="shrink-0 px-3 py-1.5 rounded-lg bg-brand-800 hover:bg-brand-900 text-white text-xs font-bold cursor-pointer self-start sm:self-center"
+            >
+              ⚡ Catat KKO
+            </button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function jumpToFieldWithWp(wpId) {
+      switchMode('field');
+      selectQuickWp(wpId);
+    }
+
+    // =========================================================================
+    // 9. KALKULATOR TINGKAT HUNIAN KAMAR HOTEL & OMSET RESTORAN (EXCEL KKO)
+    // =========================================================================
+    function openOccupancyCalcModal(target) {
+      occupancyCalcTarget = target;
+      renderRoomCalcRows();
+      recalculateOccupancyModal();
+      const modal = document.getElementById('occupancyCalcModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOccupancyCalcModal() {
+      const modal = document.getElementById('occupancyCalcModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function addRoomTypeRow() {
+      roomCalcRows.push({ type: 'Kamar Baru', total: 4, occupied: 2, rate: 300000 });
+      renderRoomCalcRows();
+      recalculateOccupancyModal();
+    }
+
+    function removeRoomTypeRow(idx) {
+      if (roomCalcRows.length <= 1) return;
+      roomCalcRows.splice(idx, 1);
+      renderRoomCalcRows();
+      recalculateOccupancyModal();
+    }
+
+    function renderRoomCalcRows() {
+      const tbody = document.getElementById('roomRowsBody');
+      if (!tbody) return;
+      tbody.innerHTML = roomCalcRows
+        .map(
+          (row, idx) => `
+          <tr>
+            <td class="py-2 px-2">
+              <input type="text" value="${row.type}" oninput="roomCalcRows[${idx}].type = this.value" class="w-24 sm:w-28 px-2 py-1 rounded-lg border border-slate-300 font-semibold" />
+            </td>
+            <td class="py-2 px-1 text-center">
+              <input type="number" min="0" value="${row.total}" oninput="roomCalcRows[${idx}].total = Number(this.value)||0; recalculateOccupancyModal();" class="w-14 px-1.5 py-1 rounded-lg border border-slate-300 text-center font-bold" />
+            </td>
+            <td class="py-2 px-1 text-center">
+              <input type="number" min="0" value="${row.occupied}" oninput="roomCalcRows[${idx}].occupied = Number(this.value)||0; recalculateOccupancyModal();" class="w-14 px-1.5 py-1 rounded-lg border border-slate-300 text-center font-bold text-brand-800" />
+            </td>
+            <td class="py-2 px-1 text-right">
+              <input type="text" inputmode="numeric" value="${row.rate.toLocaleString('id-ID')}" oninput="formatCurrencyField(this); roomCalcRows[${idx}].rate = parseCurrency(this.value); recalculateOccupancyModal();" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-right font-bold tabular-nums" />
+            </td>
+            <td id="roomRowSub-${idx}" class="py-2 px-2 text-right font-extrabold text-slate-900 tabular-nums">
+              ${formatRupiah(row.occupied * row.rate)}
+            </td>
+            <td class="py-2 px-1 text-center">
+              <button type="button" onclick="removeRoomTypeRow(${idx})" class="text-rose-500 hover:text-rose-700 font-bold px-1.5 cursor-pointer">✕</button>
+            </td>
+          </tr>
+        `
+        )
+        .join('');
+    }
+
+    function recalculateOccupancyModal() {
+      let totalRooms = 0;
+      let totalOccupied = 0;
+      let roomSubtotal = 0;
+
+      roomCalcRows.forEach((row, idx) => {
+        totalRooms += Number(row.total) || 0;
+        totalOccupied += Number(row.occupied) || 0;
+        const sub = (Number(row.occupied) || 0) * (Number(row.rate) || 0);
+        roomSubtotal += sub;
+        const subEl = document.getElementById(`roomRowSub-${idx}`);
+        if (subEl) subEl.textContent = formatRupiah(sub);
+      });
+
+      const occPct = totalRooms > 0 ? Math.round((totalOccupied / totalRooms) * 100) : 0;
+      const restoQty = Number(document.getElementById('calcRestoQty')?.value) || 0;
+      const restoAvg = parseCurrency(document.getElementById('calcRestoAvgPrice')?.value);
+      const restoSubtotal = restoQty * restoAvg;
+      const grandTotal = roomSubtotal + restoSubtotal;
+
+      document.getElementById('calcOccupancyPct').textContent = `${occPct}% (${totalOccupied}/${totalRooms} kamar)`;
+      document.getElementById('calcRoomSubtotal').textContent = formatRupiah(roomSubtotal);
+      document.getElementById('calcRestoSubtotal').textContent = formatRupiah(restoSubtotal);
+      document.getElementById('calcGrandTotalOmset').textContent = formatRupiah(grandTotal);
+
+      return { occPct, totalOccupied, totalRooms, roomSubtotal, restoQty, restoAvg, restoSubtotal, grandTotal };
+    }
+
+    function applyOccupancyCalcToForm() {
+      const res = recalculateOccupancyModal();
+      const summaryNote = `Rincian KKO: Hunian Kamar ${res.totalOccupied}/${res.totalRooms} (${res.occPct}%) = ${formatRupiah(res.roomSubtotal)}; Restoran (${res.restoQty} nota) = ${formatRupiah(res.restoSubtotal)}.`;
+
+      if (occupancyCalcTarget === 'quick') {
+        const quickInput = document.getElementById('quickOmsetInput');
+        quickInput.value = res.grandTotal > 0 ? res.grandTotal.toLocaleString('id-ID') : '';
+        window._lastOccupancyNote = summaryNote;
+        updateQuickTaxPreview();
+      } else {
+        const officeInput = document.getElementById('officeOmset');
+        officeInput.value = res.grandTotal > 0 ? res.grandTotal.toLocaleString('id-ID') : '';
+        const catEl = document.getElementById('officeCatatan');
+        catEl.value = catEl.value ? `${catEl.value}\n${summaryNote}` : summaryNote;
+        recalculateOfficeTax();
+      }
+
+      closeOccupancyCalcModal();
+      showToast(`Total rincian ${formatRupiah(res.grandTotal)} diterapkan ke form!`, 'success');
+    }
+
+    // =========================================================================
+    // 10. REKAPITULASI, EKSPOR CSV / JSON & RESET DATA
+    // =========================================================================
+    function renderRecapTable() {
+      const tbody = document.getElementById('recapTableBody');
+      const tfoot = document.getElementById('recapTableFoot');
+      const printDate = document.getElementById('recapPrintDate');
+      if (!tbody) return;
+
+      if (printDate) {
+        printDate.textContent = `Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })}`;
+      }
+
+      const q = (document.getElementById('recapSearch')?.value || '').toLowerCase().trim();
+      const jenisFilter = document.getElementById('recapFilterJenis')?.value || 'all';
+      const statusFilter = document.getElementById('recapFilterStatus')?.value || 'all';
+
+      const filtered = kkoEntries.filter((e) => {
+        const matchQ =
+          e.namaUsaha.toLowerCase().includes(q) ||
+          e.npwpd.toLowerCase().includes(q) ||
+          (e.nomorBap || '').toLowerCase().includes(q) ||
+          (e.kecamatan || '').toLowerCase().includes(q);
+        const matchJenis = jenisFilter === 'all' || e.jenisPajak === jenisFilter;
+        const matchStatus = statusFilter === 'all' || e.status === statusFilter;
+        return matchQ && matchJenis && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">Tidak ada data KKO yang sesuai dengan filter.</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      let sumOmset = 0;
+      let sumPajak = 0;
+      let sumKurang = 0;
+
+      tbody.innerHTML = filtered
+        .map((e) => {
+          sumOmset += Number(e.omset) || 0;
+          sumPajak += Number(e.pajakTerutang) || 0;
+          sumKurang += Number(e.kurangBayar) || 0;
+
+          const statusClass =
+            e.status === 'Lunas'
+              ? 'bg-emerald-100 text-emerald-800'
+              : e.status === 'Kurang Bayar'
+              ? 'bg-rose-100 text-rose-800'
+              : 'bg-amber-100 text-amber-800';
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 whitespace-nowrap">
+                <div class="font-bold text-slate-900">${e.tanggal}</div>
+                <div class="text-[11px] text-slate-500">Masa: ${e.masaPajak}</div>
+              </td>
+              <td class="py-3 px-4">
+                <div class="font-extrabold text-slate-900">${e.namaUsaha}</div>
+                <div class="text-[11px] text-slate-500">${e.npwpd} • Kec. ${e.kecamatan}</div>
+              </td>
+              <td class="py-3 px-4 text-xs font-medium text-slate-700">${e.jenisPajak}</td>
+              <td class="py-3 px-4 text-right font-bold tabular-nums">${formatRupiah(e.omset)}</td>
+              <td class="py-3 px-4 text-right font-extrabold text-brand-900 tabular-nums">${formatRupiah(e.pajakTerutang)}</td>
+              <td class="py-3 px-4 text-right font-extrabold text-rose-700 tabular-nums">${formatRupiah(e.kurangBayar)}</td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${statusClass}">${e.status}</span>
+              </td>
+              <td class="py-3 px-4 text-center whitespace-nowrap no-print">
+                <button type="button" onclick="editEntryInOffice('${e.id}')" class="text-xs font-bold text-brand-700 hover:underline cursor-pointer">
+                  Detail
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="3" class="py-3.5 px-4 text-right uppercase text-xs tracking-wider text-slate-600">Total Akumulasi (${filtered.length} KKO):</td>
+          <td class="py-3.5 px-4 text-right tabular-nums">${formatRupiah(sumOmset)}</td>
+          <td class="py-3.5 px-4 text-right text-brand-900 tabular-nums">${formatRupiah(sumPajak)}</td>
+          <td class="py-3.5 px-4 text-right text-rose-700 tabular-nums">${formatRupiah(sumKurang)}</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+    }
+
+    function exportToCsv() {
+      const headers = [
+        'Tanggal', 'Masa Pajak', 'Nama Usaha', 'NPWPD', 'Jenis Pajak', 'Kecamatan', 'Desa/Kelurahan',
+        'Omset Tercatat', 'Tarif (%)', 'Pajak Terutang', 'Sudah Disetor', 'Kurang Bayar',
+        'Metode', 'Status', 'Nomor BAP', 'Petugas', 'Koordinat GPS', 'Bukti Foto', 'Catatan'
+      ];
+      const rows = kkoEntries.map((e) => [
+        e.tanggal,
+        e.masaPajak,
+        `"${(e.namaUsaha || '').replace(/"/g, '""')}"`,
+        e.npwpd,
+        `"${e.jenisPajak}"`,
+        `"${e.kecamatan || ''}"`,
+        `"${e.desa || ''}"`,
+        e.omset,
+        e.tarif,
+        e.pajakTerutang,
+        e.sudahSetor,
+        e.kurangBayar,
+        e.metode,
+        e.status,
+        `"${e.nomorBap || ''}"`,
+        `"${e.petugas || ''}"`,
+        `"${e.gpsCoords || ''}"`,
+        e.photoDataUrl ? 'Ada Foto Bukti' : 'Tidak Ada',
+        `"${(e.catatan || '').replace(/"/g, '""')}"`
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Rekap-KKO-Bapenda-Bondowoso-${todayStr}.csv`;
+      link.click();
+      showToast('File Excel (CSV) berhasil diunduh.', 'success');
+    }
+
+    function exportBackupJson() {
+      const payload = { exportedAt: new Date().toISOString(), wpList, kkoEntries };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Backup-KKO-Bondowoso-${todayStr}.json`;
+      link.click();
+      showToast('Backup JSON (termasuk foto bukti) berhasil diunduh.', 'success');
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.wpList) && Array.isArray(parsed.kkoEntries)) {
+            wpList = parsed.wpList;
+            kkoEntries = parsed.kkoEntries;
+            saveState();
+            updateAllViews();
+            showToast('Data backup JSON berhasil dipulihkan!', 'success');
+          } else {
+            showToast('Format file JSON tidak valid.', 'error');
+          }
+        } catch (err) {
+          showToast('Gagal membaca file backup JSON.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetDemoData() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function executeResetDemoData() {
+      wpList = [...DEMO_WP_DATA];
+      kkoEntries = [...DEMO_ENTRIES_DATA];
+      saveState();
+      updateAllViews();
+      closeResetModal();
+      showToast('Data contoh Kabupaten Bondowoso dipulihkan.', 'success');
+    }
+
+    // =========================================================================
+    // 11. BOOTSTRAP APLIKASI & DUKUNGAN FULL PWA / MODE OFFLINE
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function initPwaAndOfflineSupport() {
+      // 1. Indikator Online / Offline Real-Time
+      const netBadge = document.getElementById('networkStatusBadge');
+      function updateNetworkBadge() {
+        if (!netBadge) return;
+        if (navigator.onLine) {
+          netBadge.textContent = '● Online';
+          netBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-900/90 text-emerald-300 border border-emerald-700';
+        } else {
+          netBadge.textContent = '● Mode Offline';
+          netBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-900/90 text-amber-200 border border-amber-600';
+        }
+      }
+      window.addEventListener('online', () => {
+        updateNetworkBadge();
+        showToast('Kembali terhubung ke internet.', 'success');
+      });
+      window.addEventListener('offline', () => {
+        updateNetworkBadge();
+        showToast('Perangkat offline — input data & foto tetap tersimpan aman di HP.', 'warning');
+      });
+      updateNetworkBadge();
+
+      // 2. Web App Manifest Dinamis (Ikon BAPENDA & Mode Fullscreen Android)
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#042f2e"/><path d="M256 88L112 152v104c0 95.5 61.4 184.8 144 208 82.6-23.2 144-112.5 144-208V152L256 88z" fill="#0d9488"/><path d="M228 318l-54-54 24-24 30 30 86-86 24 24-110 110z" fill="#ffffff"/></svg>`;
+      const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+      const manifestObj = {
+        name: 'KKO - Kartu Kendali Omset BAPENDA Bondowoso',
+        short_name: 'KKO BAPENDA',
+        description: 'Aplikasi Lapangan & Kantor Kartu Kendali Omset Pajak Daerah Kabupaten Bondowoso',
+        start_url: window.location.href,
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#f8fafc',
+        theme_color: '#042f2e',
+        icons: [
+          { src: iconDataUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconDataUri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+
+      // 3. Tangkap Event Install Aplikasi Android (Chrome / Edge)
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        document.getElementById('btnInstallPwa')?.classList.add('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const installBtn = document.getElementById('btnInstallPwa');
+        if (installBtn) {
+          installBtn.classList.remove('hidden');
+          installBtn.innerHTML = '<span>📲</span><span>Install Sekarang</span>';
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        document.getElementById('btnInstallPwa')?.classList.add('hidden');
+        showToast('Aplikasi KKO BAPENDA berhasil terpasang di layar utama HP!', 'success');
+      });
+
+      // 4. Service Worker Offline Cache (Berjalan saat diakses via HTTPS / localhost)
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'kko-bapenda-bondowoso-v1';
+          self.addEventListener('install', (event) => {
+            self.skipWaiting();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll([self.location.href]).catch(() => {}))
+            );
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              caches.match(event.request).then((cached) => {
+                const networkFetch = fetch(event.request).then((res) => {
+                  const clone = res.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                  return res;
+                }).catch(() => cached);
+                return cached || networkFetch;
+              })
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          document.getElementById('btnInstallPwa')?.classList.add('hidden');
+        }
+        return;
+      }
+      const modal = document.getElementById('installGuideModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeInstallGuideModal() {
+      const modal = document.getElementById('installGuideModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initWilayahDropdowns();
+      initPwaAndOfflineSupport();
+
+      const quickDateEl = document.getElementById('quickDate');
+      if (quickDateEl) quickDateEl.value = todayStr;
+
+      const officeTanggalEl = document.getElementById('officeTanggal');
+      if (officeTanggalEl) officeTanggalEl.value = todayStr;
+
+      const officeMasaEl = document.getElementById('officeMasaPajak');
+      if (officeMasaEl) officeMasaEl.value = currentMonthStr;
+
+      filterQuickWpList('');
+      updateAllViews();
+    });
+  </script>
+</body>
+</html>
