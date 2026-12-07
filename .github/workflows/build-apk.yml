@@ -8,6 +8,9 @@ on:
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
+    steps:
+      - name: 1. Checkout Kode Proyek
+        uses: actions/checkout@v4
       - name: 2. Siapkan Node.js 22
         uses: actions/setup-node@v4
         with:
