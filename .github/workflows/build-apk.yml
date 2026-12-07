@@ -1,72 +1,62 @@
-name: Build APK Android KKO BAPENDA Bondowoso
+name: Build APK KKO BAPENDA
 
 on:
-push:
-branches:
-- main
-- master
-workflow_dispatch:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
-build-android-apk:
-runs-on: ubuntu-latest
+  build-android-apk:
+    runs-on: ubuntu-latest
+      - name: 2. Siapkan Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
-steps:
-  - name: 1. Checkout Kode Proyek
-    uses: actions/checkout@v4
+      - name: 3. Siapkan Java JDK 17 & Android SDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
-  - name: 2. Siapkan Node.js 22
-    uses: actions/setup-node@v4
-    with:
-      node-version: '22'
+      - name: 4. Install Dependensi Capacitor & Bundel Offline
+        run: |
+          npm install --no-audit --no-fund
+          mkdir -p www
+          cp kko-bapenda-bondowoso.html www/index.html
+          curl -sL https://cdn.tailwindcss.com -o www/tailwind.js || true
+          if [ -s www/tailwind.js ]; then
+            sed -i 's|https://cdn.tailwindcss.com|tailwind.js|g' www/index.html
+          fi
 
-  - name: 3. Siapkan Java JDK 17 & Android SDK
-    uses: actions/setup-java@v5
-    with:
-      distribution: 'temurin'
-      java-version: '17'
+      - name: 5. Generate Proyek Android & Izin GPS + Kamera
+        run: |
+          npx cap add android
+          npx cap sync android
+          node -e '
+            const fs = require("fs");
+            let xml = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
+            const perms = `
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+            `;
+            xml = xml.replace("<application", perms + "\n    <application");
+            fs.writeFileSync("android/app/src/main/AndroidManifest.xml", xml);
+          '
 
-  - name: 4. Install Capacitor & Siapkan Folder Web Offline
-    run: |
-      npm install --no-audit --no-fund
-      mkdir -p www
-      cp kko-bapenda-bondowoso.html www/index.html
-      curl -sL https://cdn.tailwindcss.com -o www/tailwind.js || true
-      if [ -s www/tailwind.js ]; then
-        sed -i 's|https://cdn.tailwindcss.com|tailwind.js|g' www/index.html
-      fi
+      - name: 6. Build APK Android Siap Install
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../KKO-BAPENDA.apk
 
-  - name: 5. Generate Proyek Native Android & Izin GPS + Kamera
-    run: |
-      npx cap add android
-      npx cap sync android
-      node -e '
-        const fs = require("fs");
-        const manifestPath = "android/app/src/main/AndroidManifest.xml";
-        let xml = fs.readFileSync(manifestPath, "utf8");
-        const perms = `
-          <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-          <uses-feature android:name="android.hardware.location.gps" android:required="false" />
-          <uses-permission android:name="android.permission.CAMERA" />
-          <uses-feature android:name="android.hardware.camera" android:required="false" />
-        `;
-        if (!xml.includes("ACCESS_FINE_LOCATION")) {
-          xml = xml.replace("<application", perms + "\n    <application");
-          fs.writeFileSync(manifestPath, xml);
-        }
-      '
-
-  - name: 6. Build APK Android (Debug / Siap Install)
-    run: |
-      cd android
-      chmod +x gradlew
-      ./gradlew assembleDebug
-      cp app/build/outputs/apk/debug/app-debug.apk ../KKO-Bapenda-Bondowoso.apk
-
-  - name: 7. Unggah File APK Hasil Build
-    uses: actions/upload-artifact@v4
-    with:
-      name: KKO-Bapenda-Bondowoso-APK
-      path: KKO-Bapenda-Bondowoso.apk
-      retention-days: 90
+      - name: 7. Unggah Hasil Build APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KKO-BAPENDA-APK
+          path: KKO-BAPENDA.apk
+          retention-days: 90
